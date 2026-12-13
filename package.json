@@ -1,0 +1,24 @@
+{
+  "name": "jiuko-tryon",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "久子的穿搭风 - 私人衣橱试穿（本地优先）",
+  "scripts": {
+    "start": "node server.mjs",
+    "build:native": "node tools/build-native.mjs",
+    "cap:sync": "cap sync android",
+    "cap:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor-community/media": "^9.1.0",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/camera": "^9.0.1",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

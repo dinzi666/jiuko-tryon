@@ -1,0 +1,12 @@
+node_modules/
+.pnpm-store/
+.shots/
+*.log
+
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+*.apk
+*.aab
