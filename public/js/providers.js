@@ -13,6 +13,25 @@ function trimBase(url, provider) {
   return String(url || DEFAULT_BASES[provider] || '').replace(/\/+$/, '');
 }
 
+/**
+ * AbortSignal.timeout 在较旧的 Android WebView（Chrome < 103）不存在，
+ * App 里会直接报 "AbortSignal.timeout is not a function"。
+ * 这里用 AbortController + setTimeout 做等价兜底。
+ */
+function timeoutSignal(ms) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(ms);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    const err = new Error('请求超时');
+    err.name = 'TimeoutError';
+    controller.abort(err);
+  }, ms);
+  if (typeof timer.unref === 'function') timer.unref();
+  return controller.signal;
+}
+
 function bytesToBase64(bytes) {
   let binary = '';
   const chunk = 0x8000;
@@ -46,7 +65,7 @@ function extFor(mime) {
 export async function fetchAsDataURL(url, label = '结果图') {
   let res;
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(120000) });
+    res = await fetch(url, { signal: timeoutSignal(120000) });
   } catch (err) {
     throw new Error(`下载${label}失败：${err.message}`);
   }
@@ -111,7 +130,7 @@ async function openaiCompatible({ baseUrl, apiKey, model, prompt, images, ratio 
     method: 'POST',
     headers: { authorization: `Bearer ${apiKey}` },
     body: form,
-    signal: AbortSignal.timeout(300000)
+    signal: timeoutSignal(300000)
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`模型服务返回 ${res.status}：${text.slice(0, 400)}`);
@@ -143,7 +162,7 @@ async function gemini({ baseUrl, apiKey, model, prompt, images, ratio }) {
       contents: [{ role: 'user', parts }],
       generationConfig: { responseModalities: ['IMAGE'] }
     }),
-    signal: AbortSignal.timeout(300000)
+    signal: timeoutSignal(300000)
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`Gemini 返回 ${res.status}：${text.slice(0, 400)}`);
@@ -183,7 +202,7 @@ async function siliconflow({ baseUrl, apiKey, model, prompt, images, ratio }) {
     method: 'POST',
     headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(300000)
+    signal: timeoutSignal(300000)
   });
   const resText = await res.text();
   if (!res.ok) throw new Error(`硅基流动返回 ${res.status}：${resText.slice(0, 400)}`);
@@ -213,7 +232,7 @@ async function dashscope({ baseUrl, apiKey, model, prompt, images, ratio }) {
       input: { messages: [{ role: 'user', content }] },
       parameters: { prompt_extend: true, watermark: false }
     }),
-    signal: AbortSignal.timeout(300000)
+    signal: timeoutSignal(300000)
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`百炼返回 ${res.status}：${text.slice(0, 400)}`);
@@ -250,7 +269,7 @@ async function ark({ baseUrl, apiKey, model, prompt, images, ratio }) {
       sequential_image_generation: 'disabled',
       watermark: true
     }),
-    signal: AbortSignal.timeout(300000)
+    signal: timeoutSignal(300000)
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`火山方舟返回 ${res.status}：${text.slice(0, 400)}`);
